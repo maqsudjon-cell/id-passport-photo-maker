@@ -1,0 +1,664 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>ID & Passport Photo Maker</title>
+<style>
+  *{box-sizing:border-box}
+  :root{
+    --green:#1f9d6b; --green-d:#157a52; --green-l:#e8f6ef;
+    --ink:#13211c; --muted:#5d6b66; --line:#e2e8e5; --bg:#f4f7f6;
+    --card:#ffffff; --accent:#1f9d6b; --danger:#e25555;
+    --shadow:0 6px 24px rgba(20,40,30,.08);
+  }
+  html,body{margin:0;height:100%}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg); color:var(--ink); -webkit-font-smoothing:antialiased;
+  }
+  header{
+    background:linear-gradient(120deg,var(--green),var(--green-d));
+    color:#fff; padding:18px 20px;
+  }
+  header .wrap{max-width:1080px;margin:0 auto;display:flex;align-items:center;gap:14px}
+  header h1{margin:0;font-size:20px;font-weight:700;letter-spacing:.2px}
+  header p{margin:2px 0 0;font-size:13px;opacity:.9}
+  .logo{width:40px;height:40px;border-radius:10px;background:rgba(255,255,255,.18);
+    display:grid;place-items:center;font-size:20px;flex:0 0 auto}
+  main{max-width:1080px;margin:18px auto;padding:0 16px 60px;
+    display:grid;grid-template-columns:340px 1fr;gap:18px;align-items:start}
+  @media(max-width:840px){main{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+    box-shadow:var(--shadow);padding:16px;margin-bottom:16px}
+  .card h2{margin:0 0 12px;font-size:13px;text-transform:uppercase;letter-spacing:.8px;
+    color:var(--green-d);font-weight:700}
+  label.fl{display:block;font-size:12px;font-weight:600;color:var(--muted);
+    margin:10px 0 5px;text-transform:uppercase;letter-spacing:.5px}
+  select,input[type=number],input[type=text]{
+    width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;
+    font-size:15px;background:#fff;color:var(--ink);outline:none}
+  select:focus,input:focus{border-color:var(--green)}
+  .row{display:flex;gap:10px}
+  .row>*{flex:1}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    border:none;border-radius:10px;padding:11px 14px;font-size:15px;font-weight:600;
+    cursor:pointer;background:#eef1f0;color:var(--ink);transition:.15s}
+  .btn:hover{filter:brightness(.97)}
+  .btn.primary{background:var(--green);color:#fff;width:100%;padding:14px;font-size:16px}
+  .btn.primary:hover{background:var(--green-d)}
+  .btn.ghost{background:#fff;border:1px solid var(--line)}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .btns{display:flex;gap:8px;flex-wrap:wrap}
+  .btns .btn{flex:1;min-width:0}
+  .slider{display:flex;align-items:center;gap:10px;margin:8px 0}
+  .slider input[type=range]{flex:1;accent-color:var(--green)}
+  .slider .v{font-size:12px;color:var(--muted);width:48px;text-align:right;font-variant-numeric:tabular-nums}
+  .drop{
+    border:2px dashed var(--green);border-radius:14px;background:var(--green-l);
+    min-height:340px;display:grid;place-items:center;text-align:center;padding:24px;cursor:pointer}
+  .drop:hover{background:#dff0e8}
+  .drop .big{font-size:46px}
+  .drop .t{font-weight:700;margin-top:8px;font-size:16px}
+  .drop .s{color:var(--muted);font-size:13px;margin-top:4px}
+  .stage{position:relative;display:grid;place-items:center;background:
+    repeating-conic-gradient(#eef1f0 0 25%, #fff 0 50%) 50%/24px 24px;
+    border-radius:14px;padding:14px;min-height:340px}
+  .canvasWrap{position:relative;line-height:0;touch-action:none;cursor:grab}
+  .canvasWrap.drag{cursor:grabbing}
+  canvas{max-width:100%;max-height:62vh;border-radius:6px;box-shadow:0 4px 18px rgba(0,0,0,.18)}
+  #overlay{position:absolute;inset:0;pointer-events:none}
+  .pill{display:inline-block;background:var(--green-l);color:var(--green-d);
+    font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;margin:2px 4px 2px 0}
+  .info{font-size:13px;color:var(--muted);line-height:1.6}
+  .info b{color:var(--ink)}
+  .hint{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.5}
+  .swatches{display:flex;gap:8px;margin-top:6px}
+  .sw{width:30px;height:30px;border-radius:8px;border:2px solid var(--line);cursor:pointer}
+  .sw.active{border-color:var(--green);box-shadow:0 0 0 2px var(--green-l)}
+  .toggle{display:flex;align-items:center;gap:8px;font-size:14px;margin-top:6px;cursor:pointer}
+  .footer{max-width:1080px;margin:0 auto;padding:0 16px;color:var(--muted);font-size:12px;text-align:center}
+  .badge{font-size:11px;background:#fff3cd;color:#7a5b00;border:1px solid #f0e0a0;
+    padding:2px 8px;border-radius:999px;font-weight:600}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="logo">📸</div>
+    <div>
+      <h1>ID &amp; Passport Photo Maker</h1>
+      <p>Crop &amp; resize to the exact official size — full quality, processed on your device.</p>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- LEFT: CONTROLS -->
+  <section>
+    <div class="card">
+      <h2>1 · Select document type</h2>
+      <label class="fl" for="country">Country</label>
+      <select id="country"></select>
+      <label class="fl" for="doc">Document</label>
+      <select id="doc"></select>
+
+      <div id="customBox" style="display:none">
+        <label class="fl">Custom size</label>
+        <div class="row">
+          <input type="number" id="cw" value="35" min="1" step="0.1">
+          <input type="number" id="ch" value="45" min="1" step="0.1">
+          <select id="cunit" style="flex:0 0 84px">
+            <option value="mm">mm</option>
+            <option value="cm">cm</option>
+            <option value="inch">inch</option>
+            <option value="px">px</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="margin-top:12px">
+        <span class="pill" id="pillSize">—</span>
+        <span class="pill" id="pillPx">—</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>2 · Output settings</h2>
+      <label class="fl">Print resolution (for mm/cm/inch sizes)</label>
+      <select id="dpi">
+        <option value="300" selected>300 DPI · standard print</option>
+        <option value="600">600 DPI · high quality</option>
+        <option value="150">150 DPI · web / draft</option>
+      </select>
+
+      <label class="fl">Background fill (covers empty corners)</label>
+      <div class="swatches" id="swatches">
+        <div class="sw active" data-bg="#ffffff" style="background:#fff" title="White"></div>
+        <div class="sw" data-bg="#f2f2f2" style="background:#f2f2f2" title="Off-white"></div>
+        <div class="sw" data-bg="#e8eef7" style="background:#e8eef7" title="Light blue"></div>
+        <div class="sw" data-bg="#dfe3e6" style="background:#dfe3e6" title="Light grey"></div>
+        <div class="sw" data-bg="transparent" style="background:
+          repeating-conic-gradient(#ccc 0 25%, #fff 0 50%) 50%/12px 12px" title="Transparent (PNG)"></div>
+      </div>
+
+      <button class="btn ghost" id="aiBtn" style="width:100%;margin-top:12px">✨ Auto-remove background → white (AI)</button>
+      <button class="btn ghost" id="aiUndo" style="width:100%;margin-top:8px;display:none">↩ Use original (keep background)</button>
+      <div class="hint" id="aiStatus" style="display:none"></div>
+
+      <label class="fl">File format</label>
+      <div class="row">
+        <select id="fmt" style="flex:2">
+          <option value="image/jpeg" selected>JPEG (.jpg) — best for print</option>
+          <option value="image/png">PNG (.png) — lossless</option>
+        </select>
+      </div>
+      <div class="slider" id="qBox">
+        <span style="font-size:12px;color:var(--muted)">Quality</span>
+        <input type="range" id="quality" min="70" max="100" value="95">
+        <span class="v" id="qv">95%</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>3 · Adjust position</h2>
+      <div class="slider">
+        <span style="font-size:12px;color:var(--muted);width:46px">Zoom</span>
+        <input type="range" id="zoom" min="100" max="400" value="100">
+        <span class="v" id="zv">1.0×</span>
+      </div>
+      <div class="slider">
+        <span style="font-size:12px;color:var(--muted);width:46px">Rotate</span>
+        <input type="range" id="fine" min="-15" max="15" value="0" step="0.5">
+        <span class="v" id="fv">0°</span>
+      </div>
+      <div class="btns" style="margin-top:6px">
+        <button class="btn ghost" id="rotL">⟲ 90°</button>
+        <button class="btn ghost" id="rotR">⟳ 90°</button>
+        <button class="btn ghost" id="reset">Reset</button>
+      </div>
+      <label class="toggle"><input type="checkbox" id="guides" checked> Show face guide lines</label>
+      <button class="btn ghost" id="change" style="width:100%;margin-top:10px">↻ Choose a different photo</button>
+    </div>
+
+    <button class="btn primary" id="download" disabled>⬇ Download photo</button>
+    <div class="info" id="outInfo" style="margin-top:12px"></div>
+  </section>
+
+  <!-- RIGHT: PREVIEW -->
+  <section>
+    <div class="card" style="margin-bottom:16px">
+      <div id="dropZone" class="drop">
+        <input type="file" id="file" accept="image/*" hidden>
+        <div>
+          <div class="big">🖼️</div>
+          <div class="t">Click to choose a photo</div>
+          <div class="s">or drag &amp; drop · JPG, PNG, HEIC, WebP</div>
+          <div class="s" style="margin-top:8px">Tip: use a sharp, front-facing photo on a plain background.</div>
+        </div>
+      </div>
+      <div id="stage" class="stage" style="display:none">
+        <div class="canvasWrap" id="canvasWrap">
+          <canvas id="preview"></canvas>
+          <canvas id="overlay"></canvas>
+        </div>
+      </div>
+      <div class="hint" id="dragHint" style="display:none">
+        Drag the photo to position the face · scroll / pinch to zoom · use the guide lines to align eyes &amp; head.
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>About sizes &amp; quality</h2>
+      <div class="info">
+        The image is rendered at the <b>exact pixel dimensions</b> required, with high-quality
+        resampling and correct DPI embedded in the file, so it prints at the right physical size
+        without losing sharpness. Everything runs locally in your browser — <b>nothing is uploaded.</b>
+        <div style="margin-top:8px"><span class="badge">AI background</span> Use
+        <b>“Auto-remove background → white”</b> to replace any background with a clean white one
+        (runs on your device; first use downloads a small model). It only changes the background,
+        never your face. For best results use a sharp, evenly-lit, front-facing photo.</div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="footer">Made for personal use · No data leaves your device.</div>
+
+<script>
+"use strict";
+/* ----------------------- Presets ----------------------- */
+const MM_PER_INCH = 25.4;
+const PRESETS = {
+  "United Arab Emirates": [
+    {name:"Visa — 43×55 mm",                 w:43,  h:55,  unit:"mm"},
+    {name:"Visa online (Emirates.com) — 300×369 px", w:300, h:369, unit:"px"},
+    {name:"Passport — 40×60 mm",             w:40,  h:60,  unit:"mm"},
+    {name:"ID card — 40×60 mm",              w:40,  h:60,  unit:"mm"},
+    {name:"Residence — 40×60 mm",            w:40,  h:60,  unit:"mm"},
+  ],
+  "Saudi Arabia": [
+    {name:"E-visa online — 200×200 px",      w:200, h:200, unit:"px"},
+    {name:"Passport — 40×60 mm",             w:40,  h:60,  unit:"mm"},
+    {name:"Visa — 51×51 mm (2×2 in)",        w:51,  h:51,  unit:"mm"},
+    {name:"ID card — 40×60 mm",              w:40,  h:60,  unit:"mm"},
+    {name:"Work permit — 40×60 mm",          w:40,  h:60,  unit:"mm"},
+  ],
+  "USA": [
+    {name:"Passport / Visa — 2×2 in (51×51 mm)", w:2, h:2, unit:"inch"},
+    {name:"Passport online — 600×600 px",        w:600, h:600, unit:"px"},
+  ],
+  "Schengen / Europe": [
+    {name:"Visa / Passport — 35×45 mm",      w:35, h:45, unit:"mm"},
+  ],
+  "United Kingdom": [
+    {name:"Passport — 35×45 mm",             w:35, h:45, unit:"mm"},
+    {name:"Passport online — 600×750 px",    w:600, h:750, unit:"px"},
+  ],
+  "India": [
+    {name:"Passport / Visa — 2×2 in (51×51 mm)", w:2, h:2, unit:"inch"},
+    {name:"OCI / PAN — 35×45 mm",            w:35, h:45, unit:"mm"},
+  ],
+  "Canada": [
+    {name:"Passport — 50×70 mm",             w:50, h:70, unit:"mm"},
+  ],
+  "Australia": [
+    {name:"Passport / Visa — 35×45 mm",      w:35, h:45, unit:"mm"},
+  ],
+  "Pakistan": [
+    {name:"Passport — 35×45 mm",             w:35, h:45, unit:"mm"},
+    {name:"Visa — 2×2 in (51×51 mm)",        w:2, h:2, unit:"inch"},
+  ],
+  "China": [
+    {name:"Visa — 33×48 mm",                 w:33, h:48, unit:"mm"},
+    {name:"Visa online — 354×472 px",        w:354, h:472, unit:"px"},
+  ],
+  "Custom size…": [
+    {name:"Custom (enter below)", custom:true, w:35, h:45, unit:"mm"},
+  ],
+};
+
+/* ----------------------- State ----------------------- */
+const state = {
+  bmp:null,            // current ImageBitmap drawn (original or AI cutout)
+  originalBmp:null,    // untouched source (EXIF-corrected)
+  originalFile:null,   // the picked File (fed to the AI model)
+  cutoutBmp:null,      // AI background-removed version (cached)
+  aiOn:false,
+  zoom:1,              // >=1
+  fine:0,              // fine rotation degrees
+  ninety:0,            // 90° steps (0..3)
+  panX:0, panY:0,      // pan as fraction of frame W,H
+  bg:"#ffffff",
+  doc:null,
+};
+
+/* ----------------------- Elements ----------------------- */
+const $ = id => document.getElementById(id);
+const countrySel=$("country"), docSel=$("doc"), customBox=$("customBox");
+const dpiSel=$("dpi"), fmtSel=$("fmt"), qInput=$("quality"), qv=$("qv"), qBox=$("qBox");
+const zoomR=$("zoom"), zv=$("zv"), fineR=$("fine"), fv=$("fv");
+const preview=$("preview"), overlay=$("overlay"), wrap=$("canvasWrap");
+const stage=$("stage"), dropZone=$("dropZone"), fileInput=$("file");
+const pillSize=$("pillSize"), pillPx=$("pillPx"), outInfo=$("outInfo");
+const dlBtn=$("download"), dragHint=$("dragHint");
+const pctx=preview.getContext("2d"), octx=overlay.getContext("2d");
+
+/* ----------------------- Build dropdowns ----------------------- */
+for(const c in PRESETS){
+  const o=document.createElement("option"); o.value=c; o.textContent=c; countrySel.appendChild(o);
+}
+countrySel.value="United Arab Emirates";
+function fillDocs(){
+  docSel.innerHTML="";
+  PRESETS[countrySel.value].forEach((d,i)=>{
+    const o=document.createElement("option"); o.value=i; o.textContent=d.name; docSel.appendChild(o);
+  });
+  docSel.value="0"; pickDoc();
+}
+function currentDoc(){
+  const d=PRESETS[countrySel.value][+docSel.value];
+  if(d.custom){
+    let w=parseFloat($("cw").value)||1, h=parseFloat($("ch").value)||1;
+    const u=$("cunit").value;
+    return {name:"Custom", w, h, unit:u, custom:true};
+  }
+  return d;
+}
+function targetPx(d){
+  const dpi=+dpiSel.value;
+  if(d.unit==="px") return {w:Math.round(d.w), h:Math.round(d.h), dpi:null};
+  let mm = d.unit==="cm" ? {w:d.w*10,h:d.h*10}
+        : d.unit==="inch"? {w:d.w*MM_PER_INCH,h:d.h*MM_PER_INCH}
+        : {w:d.w,h:d.h};
+  return {w:Math.round(mm.w/MM_PER_INCH*dpi), h:Math.round(mm.h/MM_PER_INCH*dpi), dpi, mm};
+}
+function pickDoc(){
+  const d=currentDoc();
+  state.doc=d;
+  customBox.style.display = d.custom ? "block":"none";
+  const t=targetPx(d);
+  // size label
+  let sizeTxt = d.unit==="px" ? `${d.w}×${d.h} px`
+    : d.unit==="cm" ? `${d.w}×${d.h} cm`
+    : d.unit==="inch"? `${d.w}×${d.h} in`
+    : `${d.w}×${d.h} mm`;
+  pillSize.textContent = sizeTxt;
+  pillPx.textContent = `${t.w}×${t.h} px` + (t.dpi?` @ ${t.dpi}dpi`:"");
+  qBox.style.display = fmtSel.value==="image/png" ? "none":"flex";
+  render();
+}
+
+/* ----------------------- Geometry ----------------------- */
+function thetaRad(){ return (state.ninety*90 + state.fine) * Math.PI/180; }
+// minimal scale so the W×H frame is fully covered by the image at rotation θ
+function coverScale(W,H){
+  const t=thetaRad(), c=Math.abs(Math.cos(t)), s=Math.abs(Math.sin(t));
+  const bw = W*c + H*s, bh = W*s + H*c;          // frame bbox in image axes
+  return Math.max(bw/state.bmp.width, bh/state.bmp.height) * 1.0005;
+}
+function clampPan(W,H){
+  if(!state.bmp) return;
+  const t=thetaRad(), c=Math.abs(Math.cos(t)), s=Math.abs(Math.sin(t));
+  const sc = coverScale(W,H)*state.zoom;
+  const iw = state.bmp.width*sc, ih = state.bmp.height*sc;
+  const extX = (iw*c + ih*s)/2, extY = (iw*s + ih*c)/2;  // image half-extent on screen axes
+  const maxX = Math.max(0, extX - W/2), maxY = Math.max(0, extY - H/2);
+  state.panX = Math.max(-maxX/W, Math.min(maxX/W, state.panX));
+  state.panY = Math.max(-maxY/H, Math.min(maxY/H, state.panY));
+}
+
+/* ----------------------- Drawing ----------------------- */
+// step-down high quality source for big reductions (export only)
+function qualitySource(drawnW, drawnH){
+  const b=state.bmp;
+  if(drawnW >= b.width*0.92) return b;     // not reducing much
+  let cw=b.width, ch=b.height, cur=b;
+  while(cw*0.5 > drawnW){
+    cw=Math.round(cw*0.5); ch=Math.round(ch*0.5);
+    const c=document.createElement("canvas"); c.width=cw; c.height=ch;
+    const x=c.getContext("2d"); x.imageSmoothingEnabled=true; x.imageSmoothingQuality="high";
+    x.drawImage(cur,0,0,cw,ch); cur=c;
+  }
+  return cur;
+}
+function paint(ctx,W,H,forExport){
+  ctx.canvas.width=W; ctx.canvas.height=H;
+  ctx.clearRect(0,0,W,H);
+  if(state.bg!=="transparent"){ ctx.fillStyle=state.bg; ctx.fillRect(0,0,W,H); }
+  if(!state.bmp) return;
+  clampPan(W,H);
+  const sc=coverScale(W,H)*state.zoom;
+  const drawnW=state.bmp.width*sc, drawnH=state.bmp.height*sc;
+  const src = forExport ? qualitySource(drawnW,drawnH) : state.bmp;
+  ctx.save();
+  ctx.translate(W/2 + state.panX*W, H/2 + state.panY*H);
+  ctx.rotate(thetaRad());
+  ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality="high";
+  ctx.drawImage(src, -drawnW/2, -drawnH/2, drawnW, drawnH);
+  ctx.restore();
+}
+function drawGuides(W,H){
+  octx.canvas.width=W; octx.canvas.height=H;
+  octx.clearRect(0,0,W,H);
+  if(!$("guides").checked || !state.bmp) return;
+  octx.strokeStyle="rgba(31,157,107,.9)"; octx.lineWidth=Math.max(1,W*0.004);
+  octx.setLineDash([W*0.02, W*0.02]);
+  // top of head ~8%, chin ~88% -> head ~80% of height (typical passport)
+  const topY=H*0.10, chinY=H*0.86, eyeY=H*0.42;
+  [["top",topY],["eye",eyeY],["chin",chinY]].forEach(([_,y])=>{
+    octx.beginPath(); octx.moveTo(W*0.06,y); octx.lineTo(W*0.94,y); octx.stroke();
+  });
+  // head oval
+  octx.setLineDash([]);
+  octx.beginPath();
+  octx.ellipse(W/2,(topY+chinY)/2,(chinY-topY)*0.34,(chinY-topY)/2,0,0,Math.PI*2);
+  octx.stroke();
+  // center line
+  octx.setLineDash([W*0.015,W*0.015]); octx.strokeStyle="rgba(31,157,107,.5)";
+  octx.beginPath(); octx.moveTo(W/2,0); octx.lineTo(W/2,H); octx.stroke();
+}
+function previewSize(){
+  // internal resolution of the preview = target aspect, capped for smoothness
+  const t=targetPx(state.doc); const ar=t.w/t.h;
+  const maxW = Math.min(stage.clientWidth-28, 520);
+  const maxH = Math.min(window.innerHeight*0.62, 620);
+  let w=maxW, h=w/ar;
+  if(h>maxH){ h=maxH; w=h*ar; }
+  const dpr=Math.min(window.devicePixelRatio||1, 2);
+  return {cssW:w, cssH:h, W:Math.round(w*dpr), H:Math.round(h*dpr)};
+}
+function render(){
+  if(!state.bmp) return;
+  const p=previewSize();
+  preview.style.width=overlay.style.width=p.cssW+"px";
+  preview.style.height=overlay.style.height=p.cssH+"px";
+  wrap.style.width=p.cssW+"px"; wrap.style.height=p.cssH+"px";
+  paint(pctx,p.W,p.H,false);
+  drawGuides(p.W,p.H);
+  updateOutInfo();
+}
+function updateOutInfo(){
+  const t=targetPx(state.doc);
+  const fmt = fmtSel.value==="image/png"?"PNG":"JPEG";
+  let phys = "";
+  if(state.doc.unit!=="px"){
+    const mm = state.doc.unit==="cm"?{w:state.doc.w*10,h:state.doc.h*10}
+            : state.doc.unit==="inch"?{w:state.doc.w*MM_PER_INCH,h:state.doc.h*MM_PER_INCH}
+            : {w:state.doc.w,h:state.doc.h};
+    phys = ` · prints at <b>${(mm.w/10).toFixed(1)}×${(mm.h/10).toFixed(1)} cm</b>`;
+  }
+  outInfo.innerHTML = `Output: <b>${t.w}×${t.h} px</b> ${fmt}${t.dpi?` @ ${t.dpi} DPI`:""}${phys}.`;
+}
+
+/* ----------------------- Load image ----------------------- */
+async function loadFile(file){
+  if(!file || !file.type.startsWith("image/")){ alert("Please choose an image file."); return; }
+  try{
+    let bmp;
+    try{ bmp = await createImageBitmap(file, {imageOrientation:"from-image"}); }
+    catch(e){
+      const url=URL.createObjectURL(file);
+      bmp = await new Promise((res,rej)=>{ const im=new Image();
+        im.onload=()=>res(im); im.onerror=rej; im.src=url; });
+    }
+    state.bmp=bmp; state.originalBmp=bmp; state.originalFile=file;
+    state.cutoutBmp=null; state.aiOn=false; resetAIui();
+    state.zoom=1; state.fine=0; state.ninety=0; state.panX=0; state.panY=0;
+    zoomR.value=100; zv.textContent="1.0×"; fineR.value=0; fv.textContent="0°";
+    dropZone.style.display="none"; stage.style.display="grid"; dragHint.style.display="block";
+    dlBtn.disabled=false;
+    render();
+  }catch(err){ console.error(err); alert("Could not read that image. Try a JPG or PNG."); }
+}
+
+/* ----------------------- AI background removal ----------------------- */
+function resetAIui(){
+  $("aiUndo").style.display="none";
+  $("aiStatus").style.display="none"; $("aiStatus").textContent="";
+  $("aiBtn").disabled=false;
+}
+const MP_VER="0.10.20";
+async function ensureSegmenter(){
+  if(window.__seg) return window.__seg;
+  const vision = await import(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}`);
+  const fileset = await vision.FilesetResolver.forVisionTasks(
+    `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}/wasm`);
+  let seg;
+  try{
+    seg = await vision.ImageSegmenter.createFromOptions(fileset, {
+      baseOptions:{ modelAssetPath:"https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite", delegate:"GPU" },
+      runningMode:"IMAGE", outputConfidenceMasks:true, outputCategoryMask:false });
+  }catch(e){   // GPU delegate unavailable → CPU
+    seg = await vision.ImageSegmenter.createFromOptions(fileset, {
+      baseOptions:{ modelAssetPath:"https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite", delegate:"CPU" },
+      runningMode:"IMAGE", outputConfidenceMasks:true, outputCategoryMask:false });
+  }
+  window.__seg = seg; return seg;
+}
+async function applyAI(){
+  if(!state.originalBmp) return;
+  const btn=$("aiBtn"), st=$("aiStatus");
+  if(state.cutoutBmp){            // reuse cached cutout
+    state.bmp=state.cutoutBmp; state.aiOn=true; setBg("#ffffff");
+    $("aiUndo").style.display="block"; st.style.display="block";
+    st.textContent="✓ Background removed (white). Position the face, then download.";
+    render(); return;
+  }
+  btn.disabled=true; st.style.display="block";
+  st.textContent="Loading AI model… (first run downloads ~1 MB, needs internet)";
+  try{
+    const seg = await ensureSegmenter();
+    st.textContent="Removing background…";
+    const bmp=state.originalBmp, w=bmp.width, h=bmp.height;
+    const oc=document.createElement("canvas"); oc.width=w; oc.height=h;
+    const ox=oc.getContext("2d"); ox.drawImage(bmp,0,0);
+    const img=ox.getImageData(0,0,w,h), d=img.data;
+    const res=seg.segment(oc);
+    const mask=res.confidenceMasks[0];
+    const mw=mask.width, mh=mask.height, p=mask.getAsFloat32Array();
+    // auto-detect whether high value = person (center) vs background (corners)
+    const center=p[(mh>>1)*mw+(mw>>1)];
+    const corner=(p[0]+p[mw-1]+p[(mh-1)*mw]+p[mh*mw-1])/4;
+    const personHigh = center>=corner;
+    const LO=0.35, HI=0.65;
+    for(let y=0;y<h;y++){
+      const my = mh===h ? y : (y*mh/h)|0;
+      for(let x=0;x<w;x++){
+        const mx = mw===w ? x : (x*mw/w)|0;
+        let v=p[my*mw+mx]; if(!personHigh) v=1-v;
+        const a = v<=LO?0 : v>=HI?1 : (v-LO)/(HI-LO);
+        d[(y*w+x)*4+3]=(a*255)|0;
+      }
+    }
+    ox.putImageData(img,0,0);
+    if(mask.close) mask.close(); if(res.close) res.close();
+    const cut=await createImageBitmap(oc);
+    state.cutoutBmp=cut; state.bmp=cut; state.aiOn=true; setBg("#ffffff");
+    $("aiUndo").style.display="block";
+    st.textContent="✓ Background removed (white). Position the face, then download.";
+    render();
+  }catch(err){
+    console.error(err);
+    st.textContent="⚠ AI background removal failed (needs internet for the model). Your photo is unchanged — you can still crop & size it.";
+  }finally{ btn.disabled=false; }
+}
+function undoAI(){
+  state.bmp=state.originalBmp; state.aiOn=false;
+  $("aiUndo").style.display="none";
+  $("aiStatus").textContent="Using the original photo (with its background).";
+  render();
+}
+
+/* ----------------------- Export + DPI embed ----------------------- */
+function setJpegDPI(buf,dpi){
+  const b=new Uint8Array(buf);
+  // JFIF APP0 right after SOI(FFD8). units(13)=1 inch, Xdensity(14-15), Ydensity(16-17)
+  if(b[2]===0xFF && b[3]===0xE0){
+    b[13]=1; b[14]=(dpi>>8)&0xff; b[15]=dpi&0xff; b[16]=(dpi>>8)&0xff; b[17]=dpi&0xff;
+  }
+  return b;
+}
+async function doDownload(){
+  if(!state.bmp) return;
+  const t=targetPx(state.doc);
+  const out=document.createElement("canvas");
+  paint(out.getContext("2d"), t.w, t.h, true);
+  const isPng = fmtSel.value==="image/png";
+  const q = isPng ? undefined : (+qInput.value/100);
+  const blob = await new Promise(r=> out.toBlob(r, fmtSel.value, q));
+  let finalBlob = blob;
+  if(!isPng && t.dpi){
+    const buf = await blob.arrayBuffer();
+    finalBlob = new Blob([setJpegDPI(buf, t.dpi)], {type:"image/jpeg"});
+  }
+  const d=state.doc;
+  const sizeTag = d.unit==="px" ? `${t.w}x${t.h}px`
+    : `${d.w}x${d.h}${d.unit}_${t.dpi}dpi`;
+  const name = `photo_${countrySel.value.split(" ")[0]}_${sizeTag}.${isPng?"png":"jpg"}`
+                 .replace(/[^\w.\-]+/g,"_");
+  const url=URL.createObjectURL(finalBlob);
+  const a=document.createElement("a"); a.href=url; a.download=name; a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),4000);
+}
+
+/* ----------------------- Interactions ----------------------- */
+let dragging=false, lastX=0, lastY=0;
+wrap.addEventListener("pointerdown",e=>{
+  if(!state.bmp) return; dragging=true; wrap.classList.add("drag");
+  lastX=e.clientX; lastY=e.clientY; wrap.setPointerCapture(e.pointerId);
+});
+wrap.addEventListener("pointermove",e=>{
+  if(!dragging) return;
+  const r=preview.getBoundingClientRect();
+  state.panX += (e.clientX-lastX)/r.width;
+  state.panY += (e.clientY-lastY)/r.height;
+  lastX=e.clientX; lastY=e.clientY; render();
+});
+function endDrag(){ dragging=false; wrap.classList.remove("drag"); }
+wrap.addEventListener("pointerup",endDrag);
+wrap.addEventListener("pointercancel",endDrag);
+wrap.addEventListener("wheel",e=>{
+  if(!state.bmp) return; e.preventDefault();
+  let z=state.zoom*(e.deltaY<0?1.08:1/1.08);
+  z=Math.max(1,Math.min(4,z)); state.zoom=z;
+  zoomR.value=Math.round(z*100); zv.textContent=z.toFixed(1)+"×"; render();
+},{passive:false});
+// pinch zoom
+const pts=new Map(); let pinchD=0, pinchZ=1;
+wrap.addEventListener("pointerdown",e=>pts.set(e.pointerId,e));
+wrap.addEventListener("pointermove",e=>{
+  if(!pts.has(e.pointerId)) return; pts.set(e.pointerId,e);
+  if(pts.size===2){
+    dragging=false; const [a,b]=[...pts.values()];
+    const d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
+    if(pinchD===0){ pinchD=d; pinchZ=state.zoom; }
+    let z=Math.max(1,Math.min(4,pinchZ*d/pinchD)); state.zoom=z;
+    zoomR.value=Math.round(z*100); zv.textContent=z.toFixed(1)+"×"; render();
+  }
+});
+function clearPt(e){ pts.delete(e.pointerId); if(pts.size<2) pinchD=0; }
+wrap.addEventListener("pointerup",clearPt);
+wrap.addEventListener("pointercancel",clearPt);
+
+zoomR.oninput=()=>{ state.zoom=+zoomR.value/100; zv.textContent=state.zoom.toFixed(1)+"×"; render(); };
+fineR.oninput=()=>{ state.fine=+fineR.value; fv.textContent=state.fine+"°"; render(); };
+$("rotL").onclick=()=>{ state.ninety=(state.ninety+3)%4; render(); };
+$("rotR").onclick=()=>{ state.ninety=(state.ninety+1)%4; render(); };
+$("reset").onclick=()=>{ state.zoom=1; state.fine=0; state.ninety=0; state.panX=0; state.panY=0;
+  zoomR.value=100; zv.textContent="1.0×"; fineR.value=0; fv.textContent="0°"; render(); };
+$("guides").onchange=render;
+$("change").onclick=()=>{ dropZone.style.display="grid"; stage.style.display="none";
+  dragHint.style.display="none"; dlBtn.disabled=true;
+  state.bmp=null; state.originalBmp=null; state.cutoutBmp=null; state.aiOn=false;
+  resetAIui(); fileInput.value=""; };
+$("aiBtn").onclick=applyAI;
+$("aiUndo").onclick=undoAI;
+
+function setBg(color){
+  state.bg=color;
+  document.querySelectorAll(".sw").forEach(s=>s.classList.toggle("active", s.dataset.bg===color));
+  if(color==="transparent"){ fmtSel.value="image/png"; qBox.style.display="none"; }
+}
+document.querySelectorAll(".sw").forEach(sw=>sw.onclick=()=>{ setBg(sw.dataset.bg); render(); });
+
+countrySel.onchange=fillDocs;
+docSel.onchange=pickDoc;
+["cw","ch","cunit"].forEach(id=>$(id).oninput=pickDoc);
+dpiSel.onchange=pickDoc;
+fmtSel.onchange=()=>{ qBox.style.display=fmtSel.value==="image/png"?"none":"flex"; updateOutInfo(); };
+qInput.oninput=()=>qv.textContent=qInput.value+"%";
+dlBtn.onclick=doDownload;
+
+// file pick + drag/drop
+dropZone.onclick=()=>fileInput.click();
+fileInput.onchange=e=>loadFile(e.target.files[0]);
+;["dragenter","dragover"].forEach(ev=>dropZone.addEventListener(ev,e=>{e.preventDefault();}));
+dropZone.addEventListener("drop",e=>{e.preventDefault(); loadFile(e.dataTransfer.files[0]);});
+window.addEventListener("resize",()=>{ if(state.bmp) render(); });
+
+/* ----------------------- Init ----------------------- */
+fillDocs();
+</script>
+</body>
+</html>

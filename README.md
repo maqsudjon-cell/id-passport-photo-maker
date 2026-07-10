@@ -5,7 +5,7 @@ for passports, visas, and ID cards — and can **replace the background with whi
 
 **Everything runs locally in your browser. Your photo is never uploaded anywhere.**
 
-👉 **Live tool:** https://maqsudjon-cell.github.io/id-passport-photo-maker/
+👉 **Live tool:** https://flarestamina.com/id-passport-photo-maker/
 
 ---
 
